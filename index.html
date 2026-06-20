@@ -13,11 +13,12 @@
 
         body {
             background-color: #000000;
-            color: #00FF00; /* Warna hijau khas terminal */
+            color: #FFFFFF; /* putih hijau khas terminal */
             font-family: 'Consolas', 'Courier New', monospace;
             padding: 20px;
             height: 100vh;
-            overflow: hidden;
+            overflow-y: auto;
+            overflow-x: hidden;
         }
 
         /* Layar awal untuk mengizinkan pemutaran audio */
@@ -41,25 +42,26 @@
         }
 
         #terminal-container {
-            display: none; /* Disembunyikan sebelum diklik */
+            display: none;
             font-size: 1.2rem;
-            line-height: 2;
+            line-height: 1.8;
+            white-space: pre-wrap; /* Mempertahankan spasi dan enter */
         }
 
         .line {
-            opacity: 0;
-            animation: fadeIn 0.5s forwards;
-            margin-bottom: 10px;
+            margin-bottom: 8px;
+            width: 100%;
         }
 
+        /* Kursor berkedip layaknya CMD */
         .cursor {
             display: inline-block;
             width: 10px;
-            height: 1.2rem;
-            background-color: #00FF00;
+            height: 1.1rem;
+            background-color: currentColor; /* Mengikuti warna teks di sekitarnya */
             animation: blink 1s step-end infinite;
-            vertical-align: middle;
-            margin-left: 5px;
+            vertical-align: bottom;
+            margin-left: 2px;
         }
 
         @keyframes blink {
@@ -67,55 +69,73 @@
             50% { opacity: 0; }
         }
 
-        @keyframes fadeIn {
-            to { opacity: 1; }
-        }
-
-        /* Teks yang merepresentasikan error sistem */
-        .error {
-            color: #ff3333;
-        }
-        
-        .system {
-            color: #aaaaaa;
-        }
+        /* Pewarnaan jenis teks */
+        .normal { color: #00FF00; }
+        .system { color: #aaaaaa; }
+        .error { color: #ff3333; }
     </style>
 </head>
 <body>
 
-    <!-- File musik dipanggil langsung tanpa folder -->
+    <!-- File musik -->
     <audio id="bgm" src="lagu_sedih.mp3"></audio>
 
     <!-- Layar interaksi pertama -->
     <div id="start-screen" onclick="startTerminal()">
-        <p>C:\> PRESS_ANY_KEY_TO_INITIALIZE_</p>
+        <p>C:\> tap.._</p>
     </div>
 
     <!-- Layar Terminal -->
     <div id="terminal-container">
         <div id="output"></div>
-        <div class="cursor"></div>
     </div>
 
     <script>
-        // Kumpulan kalimat puitis dengan gaya log sistem
+        // Array berisi kalimat dan tipe warnanya
         const lines = [
-            "<span class='system'>[INFO] Memuat ingatan...</span>",
-            "C:\\Users\\Remaja> Mengapa dunia terasa begitu bising, namun aku merasa sangat sendirian?",
-            "C:\\Users\\Remaja> Setiap hari adalah pertempuran yang tak pernah kuminta.",
-            "C:\\Users\\Remaja> Mereka menuntut kesempurnaan, tapi yang kumiliki hanya serpihan.",
-            "<span class='error'>[ERROR] Ekspektasi_terlalu_berat.sys tidak merespon.</span>",
-            "C:\\Users\\Remaja> Aku mencoba berteriak, tapi suaraku tenggelam dalam riuh tawa mereka.",
-            "C:\\Users\\Remaja> Luka ini tak berdarah, tapi sakitnya melumpuhkan langkah.",
-            "C:\\Users\\Remaja> Apakah menyerah adalah satu-satunya cara untuk menemukan tenang?",
-            "<span class='system'>[WARNING] Detak jantung melemah...</span>",
-            "C:\\Users\\Remaja> Tidak. Meski tertatih, aku akan terus berjalan di atas pecahan kaca ini.",
-            "C:\\Users\\Remaja> Karena aku belum selesai melawan duniaku sendiri.",
-            "<span class='system'>C:\\> system.shutdown() - Menutup rasa sakit...</span>"
+            { text: "[INFO] Memuat ingatan...", type: "system" },
+            { text: "C:\\Users\\Remaja> Mengapa dunia terasa begitu bising, namun aku merasa sangat sendirian?", type: "normal" },
+            { text: "C:\\Users\\Remaja> Setiap hari adalah pertempuran yang tak pernah kuminta.", type: "normal" },
+            { text: "C:\\Users\\Remaja> Mereka menuntut kesempurnaan, tapi yang kumiliki hanya serpihan.", type: "normal" },
+            { text: "[ERROR] Ekspektasi_terlalu_berat.sys tidak merespon.", type: "error" },
+            { text: "C:\\Users\\Remaja> Aku mencoba berteriak, tapi suaraku tenggelam dalam riuh tawa mereka.", type: "normal" },
+            { text: "C:\\Users\\Remaja> Luka ini tak berdarah, tapi sakitnya melumpuhkan langkah.", type: "normal" },
+            { text: "C:\\Users\\Remaja> Apakah menyerah adalah satu-satunya cara untuk menemukan tenang?", type: "normal" },
+            { text: "[WARNING] Detak jantung melemah...", type: "system" },
+            { text: "C:\\Users\\Remaja> Tidak. Meski tertatih, aku akan terus berjalan di atas pecahan kaca ini.", type: "normal" },
+            { text: "C:\\Users\\Remaja> Karena aku belum selesai melawan duniaku sendiri.", type: "normal" },
+            { text: "C:\\> system.shutdown() - Menutup...", type: "system" }
         ];
 
-        function startTerminal() {
-            // Hilangkan layar awal dan tampilkan terminal
+        let hasStarted = false;
+
+        // Fungsi efek mengetik karakter demi karakter
+        async function typeWriter(text, element) {
+            const textSpan = document.createElement('span');
+            const cursorSpan = document.createElement('span');
+            cursorSpan.className = 'cursor';
+            
+            element.appendChild(textSpan);
+            element.appendChild(cursorSpan);
+
+            for (let i = 0; i < text.length; i++) {
+                textSpan.textContent += text.charAt(i);
+                window.scrollTo(0, document.body.scrollHeight); // Auto-scroll ke bawah
+                
+                // Variasi kecepatan mengetik acak agar terlihat seperti manusia asli (antara 20ms - 60ms)
+                let randomSpeed = Math.floor(Math.random() * 40) + 20; 
+                await new Promise(resolve => setTimeout(resolve, randomSpeed));
+            }
+
+            // Hapus kursor di baris ini setelah selesai mengetik (pindah ke baris baru)
+            cursorSpan.remove();
+        }
+
+        async function startTerminal() {
+            if (hasStarted) return;
+            hasStarted = true;
+
+            // Hilangkan layar awal
             document.getElementById('start-screen').style.display = 'none';
             document.getElementById('terminal-container').style.display = 'block';
             
@@ -123,36 +143,36 @@
             const bgm = document.getElementById('bgm');
             bgm.play();
 
-            const output = document.getElementById('output');
-            let index = 0;
-
-            // Munculkan kalimat satu per satu setiap 4 detik
-            const printLine = setInterval(() => {
-                if (index < lines.length) {
-                    const div = document.createElement('div');
-                    div.className = 'line';
-                    div.innerHTML = lines[index];
-                    output.appendChild(div);
-                    index++;
-                    // Scroll ke bawah otomatis layaknya terminal asli
-                    window.scrollTo(0, document.body.scrollHeight);
-                } else {
-                    clearInterval(printLine);
-                }
-            }, 4000); // 4 detik x 12 baris = ~48 detik selesai mengetik
-
-            // Timer 60 detik (1 menit) untuk auto-close
+            // Atur timer 60 detik (1 menit) untuk otomatis menutup sejak layar diklik
             setTimeout(() => {
-                // Hentikan lagu
                 bgm.pause();
-                
-                // Menghitamkan layar seolah-olah CMD tertutup/mati
                 document.body.innerHTML = '';
                 document.body.style.backgroundColor = '#000000';
-                
-                // Mencoba menutup tab
-                window.close();
-            }, 60000); // 60.000 milidetik = 1 menit
+                window.close(); // Berusaha menutup tab (tergantung izin browser)
+            }, 60000);
+
+            const output = document.getElementById('output');
+
+            // Jalankan loop untuk setiap kalimat
+            for (let i = 0; i < lines.length; i++) {
+                const lineObj = lines[i];
+                const div = document.createElement('div');
+                div.className = 'line ' + lineObj.type;
+                output.appendChild(div);
+
+                // Panggil fungsi mengetik
+                await typeWriter(lineObj.text, div);
+
+                // Jeda setelah 1 kalimat selesai (seolah menekan 'Enter')
+                await new Promise(resolve => setTimeout(resolve, 1200)); 
+            }
+
+            // Tambahkan kursor berkedip terakhir di bagian bawah setelah semua teks selesai
+            const finalLine = document.createElement('div');
+            finalLine.className = 'line normal';
+            finalLine.innerHTML = '<span class="cursor"></span>';
+            output.appendChild(finalLine);
+            window.scrollTo(0, document.body.scrollHeight);
         }
     </script>
 </body>
