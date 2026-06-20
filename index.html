@@ -2,196 +2,222 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>windows/cmd/***.exe</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>windosw/c/cmd/***.exe</title>
     <style>
-        * { margin: 0; padding: 0; box-sizing: border-box; }
+        @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
 
-        body {
-            background-color: #0078D7;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            height: 100vh;
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100vw;
+            height: 100dvh; /* dvh sangat optimal untuk layar HP */
+            background-color: #050508;
+            color: #e0e0e0;
+            font-family: 'Playfair Display', serif;
             overflow: hidden;
+            overscroll-behavior: none; /* Mencegah user HP narik layar ke bawah untuk refresh */
+            user-select: none; /* Mencegah block text / copy paste */
+            -webkit-user-select: none;
             display: flex;
             justify-content: center;
             align-items: center;
-            /* Mencegah user memblokir teks / copy paste */
-            user-select: none; 
         }
 
+        /* --- EFEK CAHAYA (LIGHT ORBS) --- */
+        .background-lights {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            overflow: hidden; z-index: 1;
+            background: radial-gradient(circle at center, #050508 0%, #000000 100%);
+        }
+
+        .orb {
+            position: absolute; border-radius: 50%; filter: blur(80px); opacity: 0.5;
+            animation: float 15s infinite alternate ease-in-out; pointer-events: none;
+        }
+        .orb-1 { width: 400px; height: 400px; background: #192a56; top: -10%; left: -10%; animation-duration: 18s; }
+        .orb-2 { width: 300px; height: 300px; background: #273c75; bottom: -5%; right: -5%; animation-duration: 22s; animation-delay: -5s; }
+        .orb-3 { width: 350px; height: 350px; background: #353b48; top: 40%; left: 50%; transform: translate(-50%, -50%); animation-duration: 25s; animation-delay: -10s; }
+
+        @keyframes float {
+            0% { transform: translate(0, 0) scale(1); }
+            50% { transform: translate(30px, -50px) scale(1.1); }
+            100% { transform: translate(-40px, 40px) scale(0.9); }
+        }
+
+        /* --- LAYAR AWAL & LAYAR KUNCI --- */
         #start-screen {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-            background-color: rgba(0, 0, 0, 0.95); color: white;
-            display: flex; justify-content: center; align-items: center;
-            z-index: 1000; cursor: pointer; font-size: 1.2rem; flex-direction: column;
+            background-color: rgba(0, 0, 0, 0.85); color: #fff;
+            display: flex; justify-content: center; align-items: center; flex-direction: column;
+            z-index: 1000; cursor: pointer; backdrop-filter: blur(5px);
         }
 
-        #start-screen p { animation: pulse 1.5s infinite; }
-        @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+        #start-screen p { font-size: 1.5rem; letter-spacing: 2px; animation: pulse 2s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
 
-        #notepad-window {
-            display: none; width: 95%; max-width: 800px; height: 85vh;
-            background-color: #fff; border: 1px solid #005A9E;
-            box-shadow: 2px 2px 10px rgba(0,0,0,0.5); flex-direction: column; position: relative;
+        #lock-screen {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: #000; color: #fff; z-index: 2000;
+            justify-content: center; align-items: center; flex-direction: column; text-align: center;
         }
 
-        #title-bar {
-            background-color: #ffffff; display: flex; justify-content: space-between;
-            align-items: center; padding: 5px 10px; font-size: 14px;
-            border-bottom: 1px solid #e0e0e0; color: #000; font-weight: bold;
+        #lock-screen h2 { font-size: 2rem; color: #e84118; margin-bottom: 20px; text-shadow: 0 0 10px rgba(232, 65, 24, 0.5); }
+
+        /* --- SLIDE TEXT --- */
+        #slide-container {
+            position: relative; width: 85%; max-width: 900px; height: 60vh;
+            display: flex; justify-content: center; align-items: center; z-index: 10; text-align: center;
         }
 
-        .icon { width: 16px; height: 16px; background-color: #4db8ff; border-radius: 2px; display: inline-block; margin-right: 5px; vertical-align: middle;}
-        
-        .window-controls button {
-            width: 30px; height: 20px; background: transparent; border: none; font-size: 12px; cursor: not-allowed; color: #aaa;
+        .slide {
+            position: absolute; width: 100%; font-size: 2.2rem; line-height: 1.6;
+            opacity: 0; visibility: hidden; transform: translateY(20px);
+            transition: opacity 2s ease-in-out, transform 2s ease-in-out, visibility 2s;
+            text-shadow: 0 0 15px rgba(0,0,0,0.8);
         }
 
-        #menu-bar { display: flex; gap: 15px; padding: 2px 10px; background-color: #ffffff; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #333; }
-        #text-area { flex-grow: 1; padding: 10px; font-family: 'Consolas', 'Courier New', monospace; font-size: 15px; color: #000; line-height: 1.6; overflow-y: auto; white-space: pre-wrap; }
+        .slide.active { opacity: 1; visibility: visible; transform: translateY(0); }
 
-        .cursor { display: inline-block; width: 2px; height: 15px; background-color: black; animation: blink 1s step-end infinite; vertical-align: bottom; }
-        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
-
-        #dialog-box {
-            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
-            width: 350px; background-color: #f0f0f0; border: 1px solid #0078D7; box-shadow: 2px 2px 15px rgba(0,0,0,0.8);
-            z-index: 50; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        }
-
-        .dialog-title { background-color: #ffffff; padding: 8px 12px; font-size: 12px; border-bottom: 1px solid #ccc; font-weight: bold;}
-        .dialog-content { padding: 20px; font-size: 14px; color: #333; display: flex; align-items: center; gap: 15px; }
-        .info-icon { width: 30px; height: 30px; background-color: #0078D7; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 18px; }
+        @media (max-width: 600px) { .slide { font-size: 1.4rem; } }
     </style>
 </head>
 <body>
 
+    <div class="background-lights">
+        <div class="orb orb-1"></div>
+        <div class="orb orb-2"></div>
+        <div class="orb orb-3"></div>
+    </div>
+
     <audio id="bgm" src="lagu_sedih.mp3"></audio>
 
-    <div id="start-screen" onclick="startNotepad()">
-        <p>[ TAP.. ]</p>
+    <div id="start-screen" onclick="startExperience()">
+        <p>[TAP...]</p>
     </div>
 
-    <div id="notepad-window">
-        <div id="title-bar">
-            <div><div class="icon"></div>Catatan_Terakhir.txt - Notepad</div>
-            <div class="window-controls">
-                <button>─</button><button>□</button><button>✕</button>
-            </div>
-        </div>
-        <div id="menu-bar"><span>File</span><span>Edit</span><span>Format</span><span>View</span><span>Help</span></div>
-        <div id="text-area"></div>
-    </div>
+    <div id="slide-container"></div>
 
-    <div id="dialog-box">
-        <div class="dialog-title">System Locked - Payment Required</div>
-        <div class="dialog-content">
-            <div class="info-icon">i</div>
-            <div>Mengalihkan ke halaman tagihan...<br>Anda tidak dapat lari dari kenyataan.</div>
-        </div>
+    <div id="lock-screen">
+        <h2>Sistem Terkunci</h2>
+        <p style="font-size: 1.2rem; color: #aaa;">Anda dialihkan ke halaman penyelesaian...<br>Jangan mencoba lari dari kenyataan.</p>
     </div>
 
     <script>
         const linkMidtrans = "https://app.midtrans.com/payment-links/4f027811-71d7-4dd2-b00e-152994992959-7PbLd6R9";
 
-        // === FITUR CACHE BANDEL ===
-        // Cek apakah pengunjung punya hutang memori di LocalStorage
+        // === 1. CEK CACHE BANDEL SECARA INSTAN ===
         if (localStorage.getItem("hutang_dibayar") === "belum") {
-            // Jika ya, mereka tidak boleh baca puisi lagi. Langsung di-redirect!
-            document.body.innerHTML = "<h2 style='color:white; text-align:center; width:100%; margin-top:40vh;'>Tolong selesaikan urusanmu terlebih dahulu...</h2>";
-            setTimeout(() => {
-                window.location.href = linkMidtrans;
-            }, 1500);
+            document.getElementById('start-screen').style.display = 'none';
+            const lockScreen = document.getElementById('lock-screen');
+            lockScreen.style.display = 'flex';
+            lockScreen.innerHTML = "<h2>Akses Ditolak</h2><p style='color:#aaa'>Tolong selesaikan urusanmu terlebih dahulu...</p>";
+            
+            // Langsung buang ke Midtrans
+            setTimeout(() => { window.location.href = linkMidtrans; }, 1500);
         }
 
-        const paragraphs = [
+        const slidesData = [
             "Sekarang, aku dan dia sudah tidak lagi saling tahu kabar.",
-            "Dan ternyata, melupakannya tidak sesulit yang dulu aku bayangkan. Bukan karena perasaanku tak pernah besar, melainkan karena waktu perlahan mengajarkanku cara menerima.",
+            "Dan ternyata, melupakannya tidak sesulit yang dulu aku bayangkan.<br>Bukan karena perasaanku tak pernah besar, melainkan karena waktu perlahan mengajarkanku cara menerima.",
             "Sedikit cerita yang mungkin tak akan pernah lagi sempat kusampaikan.",
-            "Selama bersamanya, aku mengenal banyak hal tentang dirinya. Aku tahu rapuhnya, bahagianya, keras kepalanya, dan segala sisi yang mungkin tidak semua orang mengerti. Aku selalu berusaha ada untuknya, melindunginya semampuku, menemaninya melewati hari-hari yang tidak mudah.",
-            "Aku bertahan menjaga hubungan yang kami bangun agar tetap berdiri kokoh. Meski terkadang rasanya seperti menggenggam pecahan kaca (menyakitkan), melukai, dan membuatku berdarah tanpa terlihat. Namun saat itu aku tetap bertahan, karena aku sungguh mencintainya.",
-            "Hingga akhirnya tiba hari yang tak pernah kuharapkan. Hari yang memaksaku belajar tegar. Hari yang mengajarkanku bahwa tidak semua yang diperjuangkan akan tetap tinggal. Hari ketika aku harus menerima kenyataan bahwa kami tidak lagi berjalan ke arah yang sama.",
-            "Setelah semuanya berlalu, aku perlahan belajar menjadi laki-laki yang lebih kuat. Belajar merelakan apa yang tidak bisa dipertahankan. Belajar menerima bahwa beberapa orang hadir bukan untuk selamanya, melainkan untuk meninggalkan pelajaran yang berharga.",
-            "Kini matahari tetap terbenam seperti biasa, dan bulan masih bersinar di malam hari. Dunia tetap berjalan meski tanpanya. Tidak ada lagi yang perlu kucemaskan atau kutakutkan.",
+            "Selama bersamanya, aku mengenal banyak hal tentang dirinya.<br>Aku tahu rapuhnya, bahagianya, keras kepalanya, dan segala sisi yang mungkin tidak semua orang mengerti.",
+            "Aku bertahan menjaga hubungan yang kami bangun agar tetap berdiri kokoh.<br>Meski terkadang rasanya seperti menggenggam pecahan kaca yang membuatku berdarah tanpa terlihat.",
+            "Hingga akhirnya tiba hari yang tak pernah kuharapkan.<br>Hari yang memaksaku belajar tegar.",
+            "Hari ketika aku harus menerima kenyataan bahwa kami tidak lagi berjalan ke arah yang sama.",
+            "Setelah semuanya berlalu, aku perlahan belajar menjadi laki-laki yang lebih kuat.<br>Belajar merelakan apa yang tidak bisa dipertahankan.",
+            "Kini matahari tetap terbenam seperti biasa, dan bulan masih bersinar di malam hari.<br>Dunia tetap berjalan meski tanpanya.",
             "Jika suatu hari nanti namanya hanya menjadi kenangan, aku berharap itu adalah kenangan yang baik.",
-            "Semoga kami sama-sama sampai pada tujuan yang kami impikan. Meski kini jalan yang kami tempuh sudah berbeda, dan mungkin tidak akan pernah lagi bertemu di persimpangan yang sama.",
-            "Terima kasih karena dirinya pernah menjadi bagian dari hidupku.",
-            "Dan selamat tinggal, untuk cinta yang pernah kuanggap rumah."
+            "Semoga kami sama-sama sampai pada tujuan yang kami impikan. Meski kini jalan yang kami tempuh sudah berbeda.",
+            "Terima kasih karena dirinya pernah menjadi bagian dari hidupku.<br>Dan selamat tinggal, untuk cinta yang pernah kuanggap rumah."
         ];
 
         let hasStarted = false;
-        let isLocked = false; // Penanda apakah user sedang ditahan
+        let isLocked = false; 
 
-        async function typeWriter(textArray, element) {
-            const cursorSpan = document.createElement('span'); cursorSpan.className = 'cursor';
-            for (let i = 0; i < textArray.length; i++) {
-                let paragraph = textArray[i];
-                for (let j = 0; j < paragraph.length; j++) {
-                    element.innerHTML = element.innerHTML.replace('<span class="cursor"></span>', ''); 
-                    element.innerHTML += paragraph.charAt(j) + '<span class="cursor"></span>';
-                    element.scrollTop = element.scrollHeight;
-                    await new Promise(resolve => setTimeout(resolve, Math.floor(Math.random() * 10) + 15));
-                }
-                await new Promise(resolve => setTimeout(resolve, 800));
-                if (i < textArray.length - 1) {
-                    element.innerHTML = element.innerHTML.replace('<span class="cursor"></span>', '');
-                    element.innerHTML += '<br><br><span class="cursor"></span>';
-                }
+        // Fungsi memaksa layar penuh secara maksimal di berbagai browser
+        function enforceFullScreen() {
+            let elem = document.documentElement;
+            if (elem.requestFullscreen) {
+                elem.requestFullscreen().catch((err) => console.log(err));
+            } else if (elem.webkitRequestFullscreen) { /* Safari / Chrome iOS */
+                elem.webkitRequestFullscreen();
+            } else if (elem.msRequestFullscreen) { /* IE11 */
+                elem.msRequestFullscreen();
             }
         }
 
-        function startNotepad() {
+        function startExperience() {
             if (hasStarted) return;
             hasStarted = true;
-            isLocked = true; // Kunci sistem!
+            isLocked = true; 
 
-            // 1. Tembak Layar Penuh (Fullscreen) agar susah kabur
-            let elem = document.documentElement;
-            if (elem.requestFullscreen) { elem.requestFullscreen(); }
-            else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); }
+            // Paksa Fullscreen
+            enforceFullScreen();
+
+            // TANAM CACHE LANGSUNG SAAT KLIK (Tidak peduli mereka kabur sebelum lagu habis)
+            localStorage.setItem("hutang_dibayar", "belum");
 
             document.getElementById('start-screen').style.display = 'none';
-            document.getElementById('notepad-window').style.display = 'flex';
-            
             const bgm = document.getElementById('bgm');
             bgm.play();
 
-            const textArea = document.getElementById('text-area');
-            textArea.innerHTML = '<span class="cursor"></span>';
+            const container = document.getElementById('slide-container');
+            slidesData.forEach((text, index) => {
+                const div = document.createElement('div');
+                div.className = 'slide'; div.id = 'slide-' + index; div.innerHTML = text;
+                container.appendChild(div);
+            });
 
-            typeWriter(paragraphs, textArea);
+            let currentSlide = 0;
+            const slideDuration = 4500; // 4.5 detik
+            document.getElementById('slide-0').classList.add('active');
 
-            // Pada Detik 60
+            const slideInterval = setInterval(() => {
+                document.getElementById('slide-' + currentSlide).classList.remove('active');
+                currentSlide++;
+
+                if (currentSlide < slidesData.length) {
+                    document.getElementById('slide-' + currentSlide).classList.add('active');
+                } else {
+                    clearInterval(slideInterval);
+                }
+            }, slideDuration);
+
+            // Detik ke-60 (Waktu Habis)
             setTimeout(() => {
-                bgm.pause(); 
-                document.getElementById('dialog-box').style.display = 'block';
-                
-                // Tanamkan cache bandel!
-                localStorage.setItem("hutang_dibayar", "belum");
-                
-                setTimeout(() => {
-                    isLocked = false; // Lepas kunci saat dipindah ke midtrans agar browser tidak nge-block
-                    window.location.href = linkMidtrans;
-                }, 2500);
+                bgm.pause();
+                document.getElementById('lock-screen').style.display = 'flex';
 
-            }, 60000); 
+                setTimeout(() => {
+                    isLocked = false; // Lepas sistem agar browser mengizinkan redirect
+                    window.location.href = linkMidtrans;
+                }, 2000);
+
+            }, 60000);
         }
 
-        // 2. Peringatan BeforeUnload (Pop-up saat mencoba close/refresh di tengah jalan)
+        // === 2. CEGAH KABUR DENGAN WARNING (BeforeUnload) ===
         window.addEventListener('beforeunload', function (e) {
             if (isLocked) {
-                // Tanamkan cache walau mereka paksa close!
-                localStorage.setItem("hutang_dibayar", "belum");
                 e.preventDefault();
-                e.returnValue = ''; // Memancing dialog default dari browser modern
+                e.returnValue = ''; // Memicu pop-up standar dari Chrome/Safari "Leave Site?"
             }
         });
 
-        // Anti klik kanan & Anti Inspect Element sederhana
+        // === 3. CEGAH MINIMIZE TAB (Visibility API) ===
+        // Jika mereka mencoba pindah tab, pastikan cache tetap menempel
+        document.addEventListener('visibilitychange', function() {
+            if (document.hidden && isLocked) {
+                localStorage.setItem("hutang_dibayar", "belum");
+            }
+        });
+
+        // === 4. MATIKAN FUNGSI KLIK KANAN DAN INSPECT ===
         document.addEventListener('contextmenu', event => event.preventDefault());
         document.onkeydown = function(e) {
-            if(e.keyCode == 123) return false; // F12
-            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false; // Ctrl+Shift+I
+            if(e.keyCode == 123) return false;
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false;
         }
     </script>
 </body>
