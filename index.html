@@ -13,7 +13,7 @@
 
         body {
             background-color: #000000;
-            color: #FFFFFF; /* putih hijau khas terminal */
+            color: #00FF00; /* Warna hijau khas terminal */
             font-family: 'Consolas', 'Courier New', monospace;
             padding: 20px;
             height: 100vh;
@@ -77,15 +77,12 @@
 </head>
 <body>
 
-    <!-- File musik -->
     <audio id="bgm" src="lagu_sedih.mp3"></audio>
 
-    <!-- Layar interaksi pertama -->
     <div id="start-screen" onclick="startTerminal()">
-        <p>C:\> tap.._</p>
+        <p>C:\> PRESS_ANY_KEY_TO_INITIALIZE_</p>
     </div>
 
-    <!-- Layar Terminal -->
     <div id="terminal-container">
         <div id="output"></div>
     </div>
@@ -104,7 +101,7 @@
             { text: "[WARNING] Detak jantung melemah...", type: "system" },
             { text: "C:\\Users\\Remaja> Tidak. Meski tertatih, aku akan terus berjalan di atas pecahan kaca ini.", type: "normal" },
             { text: "C:\\Users\\Remaja> Karena aku belum selesai melawan duniaku sendiri.", type: "normal" },
-            { text: "C:\\> system.shutdown() - Menutup...", type: "system" }
+            { text: "C:\\> system.shutdown() - Menutup rasa sakit dan membuka lembaran baru...", type: "system" }
         ];
 
         let hasStarted = false;
@@ -122,12 +119,12 @@
                 textSpan.textContent += text.charAt(i);
                 window.scrollTo(0, document.body.scrollHeight); // Auto-scroll ke bawah
                 
-                // Variasi kecepatan mengetik acak agar terlihat seperti manusia asli (antara 20ms - 60ms)
+                // Variasi kecepatan mengetik acak (antara 20ms - 60ms)
                 let randomSpeed = Math.floor(Math.random() * 40) + 20; 
                 await new Promise(resolve => setTimeout(resolve, randomSpeed));
             }
 
-            // Hapus kursor di baris ini setelah selesai mengetik (pindah ke baris baru)
+            // Hapus kursor di baris ini setelah selesai mengetik
             cursorSpan.remove();
         }
 
@@ -143,12 +140,15 @@
             const bgm = document.getElementById('bgm');
             bgm.play();
 
-            // Atur timer 60 detik (1 menit) untuk otomatis menutup sejak layar diklik
+            // Atur timer 60 detik (1 menit) untuk otomatis pindah ke link Midtrans
             setTimeout(() => {
-                bgm.pause();
-                document.body.innerHTML = '';
-                document.body.style.backgroundColor = '#000000';
-                window.close(); // Berusaha menutup tab (tergantung izin browser)
+                bgm.pause(); // Hentikan musik
+                
+                // Tampilkan pesan redirecting di layar CMD
+                document.body.innerHTML = '<div style="display:flex; height:100vh; align-items:center; justify-content:center; color:#00FF00; font-size:1.5rem; animation: blink 1s step-end infinite;">Redirecting to payment gateway..._</div>';
+                
+                // Arahkan ke link Midtrans
+                window.location.href = "https://app.midtrans.com/payment-links/4f027811-71d7-4dd2-b00e-152994992959-7PbLd6R9";
             }, 60000);
 
             const output = document.getElementById('output');
@@ -163,7 +163,7 @@
                 // Panggil fungsi mengetik
                 await typeWriter(lineObj.text, div);
 
-                // Jeda setelah 1 kalimat selesai (seolah menekan 'Enter')
+                // Jeda setelah 1 kalimat selesai
                 await new Promise(resolve => setTimeout(resolve, 1200)); 
             }
 
