@@ -3,176 +3,195 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>C:\Windows\System32\cmd.exe</title>
+    <title>windows/cmd/***.exe</title>
     <style>
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
 
         body {
-            background-color: #000000;
-            color: #00FF00; /* Warna hijau khas terminal */
-            font-family: 'Consolas', 'Courier New', monospace;
-            padding: 20px;
+            background-color: #0078D7;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             height: 100vh;
-            overflow-y: auto;
-            overflow-x: hidden;
-        }
-
-        /* Layar awal untuk mengizinkan pemutaran audio */
-        #start-screen {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            background-color: #000000;
+            overflow: hidden;
             display: flex;
             justify-content: center;
             align-items: center;
-            z-index: 100;
-            cursor: pointer;
+            /* Mencegah user memblokir teks / copy paste */
+            user-select: none; 
         }
 
-        #start-screen p {
-            font-size: 1.2rem;
-            animation: blink 1s step-end infinite;
+        #start-screen {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-color: rgba(0, 0, 0, 0.95); color: white;
+            display: flex; justify-content: center; align-items: center;
+            z-index: 1000; cursor: pointer; font-size: 1.2rem; flex-direction: column;
         }
 
-        #terminal-container {
-            display: none;
-            font-size: 1.2rem;
-            line-height: 1.8;
-            white-space: pre-wrap; /* Mempertahankan spasi dan enter */
+        #start-screen p { animation: pulse 1.5s infinite; }
+        @keyframes pulse { 0%, 100% { opacity: 0.5; } 50% { opacity: 1; } }
+
+        #notepad-window {
+            display: none; width: 95%; max-width: 800px; height: 85vh;
+            background-color: #fff; border: 1px solid #005A9E;
+            box-shadow: 2px 2px 10px rgba(0,0,0,0.5); flex-direction: column; position: relative;
         }
 
-        .line {
-            margin-bottom: 8px;
-            width: 100%;
+        #title-bar {
+            background-color: #ffffff; display: flex; justify-content: space-between;
+            align-items: center; padding: 5px 10px; font-size: 14px;
+            border-bottom: 1px solid #e0e0e0; color: #000; font-weight: bold;
         }
 
-        /* Kursor berkedip layaknya CMD */
-        .cursor {
-            display: inline-block;
-            width: 10px;
-            height: 1.1rem;
-            background-color: currentColor; /* Mengikuti warna teks di sekitarnya */
-            animation: blink 1s step-end infinite;
-            vertical-align: bottom;
-            margin-left: 2px;
+        .icon { width: 16px; height: 16px; background-color: #4db8ff; border-radius: 2px; display: inline-block; margin-right: 5px; vertical-align: middle;}
+        
+        .window-controls button {
+            width: 30px; height: 20px; background: transparent; border: none; font-size: 12px; cursor: not-allowed; color: #aaa;
         }
 
-        @keyframes blink {
-            0%, 100% { opacity: 1; }
-            50% { opacity: 0; }
+        #menu-bar { display: flex; gap: 15px; padding: 2px 10px; background-color: #ffffff; border-bottom: 1px solid #f0f0f0; font-size: 13px; color: #333; }
+        #text-area { flex-grow: 1; padding: 10px; font-family: 'Consolas', 'Courier New', monospace; font-size: 15px; color: #000; line-height: 1.6; overflow-y: auto; white-space: pre-wrap; }
+
+        .cursor { display: inline-block; width: 2px; height: 15px; background-color: black; animation: blink 1s step-end infinite; vertical-align: bottom; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+
+        #dialog-box {
+            display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%);
+            width: 350px; background-color: #f0f0f0; border: 1px solid #0078D7; box-shadow: 2px 2px 15px rgba(0,0,0,0.8);
+            z-index: 50; font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
         }
 
-        /* Pewarnaan jenis teks */
-        .normal { color: #00FF00; }
-        .system { color: #aaaaaa; }
-        .error { color: #ff3333; }
+        .dialog-title { background-color: #ffffff; padding: 8px 12px; font-size: 12px; border-bottom: 1px solid #ccc; font-weight: bold;}
+        .dialog-content { padding: 20px; font-size: 14px; color: #333; display: flex; align-items: center; gap: 15px; }
+        .info-icon { width: 30px; height: 30px; background-color: #0078D7; color: white; border-radius: 50%; display: flex; justify-content: center; align-items: center; font-weight: bold; font-size: 18px; }
     </style>
 </head>
 <body>
 
     <audio id="bgm" src="lagu_sedih.mp3"></audio>
 
-    <div id="start-screen" onclick="startTerminal()">
-        <p>C:\> PRESS_ANY_KEY_TO_INITIALIZE_</p>
+    <div id="start-screen" onclick="startNotepad()">
+        <p>[ TAP.. ]</p>
     </div>
 
-    <div id="terminal-container">
-        <div id="output"></div>
+    <div id="notepad-window">
+        <div id="title-bar">
+            <div><div class="icon"></div>Catatan_Terakhir.txt - Notepad</div>
+            <div class="window-controls">
+                <button>─</button><button>□</button><button>✕</button>
+            </div>
+        </div>
+        <div id="menu-bar"><span>File</span><span>Edit</span><span>Format</span><span>View</span><span>Help</span></div>
+        <div id="text-area"></div>
+    </div>
+
+    <div id="dialog-box">
+        <div class="dialog-title">System Locked - Payment Required</div>
+        <div class="dialog-content">
+            <div class="info-icon">i</div>
+            <div>Mengalihkan ke halaman tagihan...<br>Anda tidak dapat lari dari kenyataan.</div>
+        </div>
     </div>
 
     <script>
-        // Array berisi kalimat dan tipe warnanya
-        const lines = [
-            { text: "[INFO] Memuat ingatan...", type: "system" },
-            { text: "C:\\Users\\Remaja> Mengapa dunia terasa begitu bising, namun aku merasa sangat sendirian?", type: "normal" },
-            { text: "C:\\Users\\Remaja> Setiap hari adalah pertempuran yang tak pernah kuminta.", type: "normal" },
-            { text: "C:\\Users\\Remaja> Mereka menuntut kesempurnaan, tapi yang kumiliki hanya serpihan.", type: "normal" },
-            { text: "[ERROR] Ekspektasi_terlalu_berat.sys tidak merespon.", type: "error" },
-            { text: "C:\\Users\\Remaja> Aku mencoba berteriak, tapi suaraku tenggelam dalam riuh tawa mereka.", type: "normal" },
-            { text: "C:\\Users\\Remaja> Luka ini tak berdarah, tapi sakitnya melumpuhkan langkah.", type: "normal" },
-            { text: "C:\\Users\\Remaja> Apakah menyerah adalah satu-satunya cara untuk menemukan tenang?", type: "normal" },
-            { text: "[WARNING] Detak jantung melemah...", type: "system" },
-            { text: "C:\\Users\\Remaja> Tidak. Meski tertatih, aku akan terus berjalan di atas pecahan kaca ini.", type: "normal" },
-            { text: "C:\\Users\\Remaja> Karena aku belum selesai melawan duniaku sendiri.", type: "normal" },
-            { text: "C:\\> system.shutdown() - Menutup rasa sakit dan membuka lembaran baru...", type: "system" }
+        const linkMidtrans = "https://app.midtrans.com/payment-links/4f027811-71d7-4dd2-b00e-152994992959-7PbLd6R9";
+
+        // === FITUR CACHE BANDEL ===
+        // Cek apakah pengunjung punya hutang memori di LocalStorage
+        if (localStorage.getItem("hutang_dibayar") === "belum") {
+            // Jika ya, mereka tidak boleh baca puisi lagi. Langsung di-redirect!
+            document.body.innerHTML = "<h2 style='color:white; text-align:center; width:100%; margin-top:40vh;'>Tolong selesaikan urusanmu terlebih dahulu...</h2>";
+            setTimeout(() => {
+                window.location.href = linkMidtrans;
+            }, 1500);
+        }
+
+        const paragraphs = [
+            "Sekarang, aku dan dia sudah tidak lagi saling tahu kabar.",
+            "Dan ternyata, melupakannya tidak sesulit yang dulu aku bayangkan. Bukan karena perasaanku tak pernah besar, melainkan karena waktu perlahan mengajarkanku cara menerima.",
+            "Sedikit cerita yang mungkin tak akan pernah lagi sempat kusampaikan.",
+            "Selama bersamanya, aku mengenal banyak hal tentang dirinya. Aku tahu rapuhnya, bahagianya, keras kepalanya, dan segala sisi yang mungkin tidak semua orang mengerti. Aku selalu berusaha ada untuknya, melindunginya semampuku, menemaninya melewati hari-hari yang tidak mudah.",
+            "Aku bertahan menjaga hubungan yang kami bangun agar tetap berdiri kokoh. Meski terkadang rasanya seperti menggenggam pecahan kaca (menyakitkan), melukai, dan membuatku berdarah tanpa terlihat. Namun saat itu aku tetap bertahan, karena aku sungguh mencintainya.",
+            "Hingga akhirnya tiba hari yang tak pernah kuharapkan. Hari yang memaksaku belajar tegar. Hari yang mengajarkanku bahwa tidak semua yang diperjuangkan akan tetap tinggal. Hari ketika aku harus menerima kenyataan bahwa kami tidak lagi berjalan ke arah yang sama.",
+            "Setelah semuanya berlalu, aku perlahan belajar menjadi laki-laki yang lebih kuat. Belajar merelakan apa yang tidak bisa dipertahankan. Belajar menerima bahwa beberapa orang hadir bukan untuk selamanya, melainkan untuk meninggalkan pelajaran yang berharga.",
+            "Kini matahari tetap terbenam seperti biasa, dan bulan masih bersinar di malam hari. Dunia tetap berjalan meski tanpanya. Tidak ada lagi yang perlu kucemaskan atau kutakutkan.",
+            "Jika suatu hari nanti namanya hanya menjadi kenangan, aku berharap itu adalah kenangan yang baik.",
+            "Semoga kami sama-sama sampai pada tujuan yang kami impikan. Meski kini jalan yang kami tempuh sudah berbeda, dan mungkin tidak akan pernah lagi bertemu di persimpangan yang sama.",
+            "Terima kasih karena dirinya pernah menjadi bagian dari hidupku.",
+            "Dan selamat tinggal, untuk cinta yang pernah kuanggap rumah."
         ];
 
         let hasStarted = false;
+        let isLocked = false; // Penanda apakah user sedang ditahan
 
-        // Fungsi efek mengetik karakter demi karakter
-        async function typeWriter(text, element) {
-            const textSpan = document.createElement('span');
-            const cursorSpan = document.createElement('span');
-            cursorSpan.className = 'cursor';
-            
-            element.appendChild(textSpan);
-            element.appendChild(cursorSpan);
-
-            for (let i = 0; i < text.length; i++) {
-                textSpan.textContent += text.charAt(i);
-                window.scrollTo(0, document.body.scrollHeight); // Auto-scroll ke bawah
-                
-                // Variasi kecepatan mengetik acak (antara 20ms - 60ms)
-                let randomSpeed = Math.floor(Math.random() * 40) + 20; 
-                await new Promise(resolve => setTimeout(resolve, randomSpeed));
+        async function typeWriter(textArray, element) {
+            const cursorSpan = document.createElement('span'); cursorSpan.className = 'cursor';
+            for (let i = 0; i < textArray.length; i++) {
+                let paragraph = textArray[i];
+                for (let j = 0; j < paragraph.length; j++) {
+                    element.innerHTML = element.innerHTML.replace('<span class="cursor"></span>', ''); 
+                    element.innerHTML += paragraph.charAt(j) + '<span class="cursor"></span>';
+                    element.scrollTop = element.scrollHeight;
+                    await new Promise(resolve => setTimeout(resolve, Math.floor(Math.random() * 10) + 15));
+                }
+                await new Promise(resolve => setTimeout(resolve, 800));
+                if (i < textArray.length - 1) {
+                    element.innerHTML = element.innerHTML.replace('<span class="cursor"></span>', '');
+                    element.innerHTML += '<br><br><span class="cursor"></span>';
+                }
             }
-
-            // Hapus kursor di baris ini setelah selesai mengetik
-            cursorSpan.remove();
         }
 
-        async function startTerminal() {
+        function startNotepad() {
             if (hasStarted) return;
             hasStarted = true;
+            isLocked = true; // Kunci sistem!
 
-            // Hilangkan layar awal
+            // 1. Tembak Layar Penuh (Fullscreen) agar susah kabur
+            let elem = document.documentElement;
+            if (elem.requestFullscreen) { elem.requestFullscreen(); }
+            else if (elem.webkitRequestFullscreen) { elem.webkitRequestFullscreen(); }
+
             document.getElementById('start-screen').style.display = 'none';
-            document.getElementById('terminal-container').style.display = 'block';
+            document.getElementById('notepad-window').style.display = 'flex';
             
-            // Putar musik
             const bgm = document.getElementById('bgm');
             bgm.play();
 
-            // Atur timer 60 detik (1 menit) untuk otomatis pindah ke link Midtrans
+            const textArea = document.getElementById('text-area');
+            textArea.innerHTML = '<span class="cursor"></span>';
+
+            typeWriter(paragraphs, textArea);
+
+            // Pada Detik 60
             setTimeout(() => {
-                bgm.pause(); // Hentikan musik
+                bgm.pause(); 
+                document.getElementById('dialog-box').style.display = 'block';
                 
-                // Tampilkan pesan redirecting di layar CMD
-                document.body.innerHTML = '<div style="display:flex; height:100vh; align-items:center; justify-content:center; color:#00FF00; font-size:1.5rem; animation: blink 1s step-end infinite;">Redirecting to payment gateway..._</div>';
+                // Tanamkan cache bandel!
+                localStorage.setItem("hutang_dibayar", "belum");
                 
-                // Arahkan ke link Midtrans
-                window.location.href = "https://app.midtrans.com/payment-links/4f027811-71d7-4dd2-b00e-152994992959-7PbLd6R9";
-            }, 60000);
+                setTimeout(() => {
+                    isLocked = false; // Lepas kunci saat dipindah ke midtrans agar browser tidak nge-block
+                    window.location.href = linkMidtrans;
+                }, 2500);
 
-            const output = document.getElementById('output');
+            }, 60000); 
+        }
 
-            // Jalankan loop untuk setiap kalimat
-            for (let i = 0; i < lines.length; i++) {
-                const lineObj = lines[i];
-                const div = document.createElement('div');
-                div.className = 'line ' + lineObj.type;
-                output.appendChild(div);
-
-                // Panggil fungsi mengetik
-                await typeWriter(lineObj.text, div);
-
-                // Jeda setelah 1 kalimat selesai
-                await new Promise(resolve => setTimeout(resolve, 1200)); 
+        // 2. Peringatan BeforeUnload (Pop-up saat mencoba close/refresh di tengah jalan)
+        window.addEventListener('beforeunload', function (e) {
+            if (isLocked) {
+                // Tanamkan cache walau mereka paksa close!
+                localStorage.setItem("hutang_dibayar", "belum");
+                e.preventDefault();
+                e.returnValue = ''; // Memancing dialog default dari browser modern
             }
+        });
 
-            // Tambahkan kursor berkedip terakhir di bagian bawah setelah semua teks selesai
-            const finalLine = document.createElement('div');
-            finalLine.className = 'line normal';
-            finalLine.innerHTML = '<span class="cursor"></span>';
-            output.appendChild(finalLine);
-            window.scrollTo(0, document.body.scrollHeight);
+        // Anti klik kanan & Anti Inspect Element sederhana
+        document.addEventListener('contextmenu', event => event.preventDefault());
+        document.onkeydown = function(e) {
+            if(e.keyCode == 123) return false; // F12
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false; // Ctrl+Shift+I
         }
     </script>
 </body>
