@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>windosw/c/cmd/***.exe</title>
+    <title>primary/windows/cmd/**.exe</title>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;1,400&display=swap');
 
@@ -11,20 +11,20 @@
             margin: 0;
             padding: 0;
             width: 100vw;
-            height: 100dvh; /* dvh sangat optimal untuk layar HP */
+            height: 100dvh;
             background-color: #050508;
             color: #e0e0e0;
             font-family: 'Playfair Display', serif;
             overflow: hidden;
-            overscroll-behavior: none; /* Mencegah user HP narik layar ke bawah untuk refresh */
-            user-select: none; /* Mencegah block text / copy paste */
+            overscroll-behavior: none;
+            user-select: none;
             -webkit-user-select: none;
             display: flex;
             justify-content: center;
             align-items: center;
         }
 
-        /* --- EFEK CAHAYA (LIGHT ORBS) --- */
+        /* --- EFEK CAHAYA --- */
         .background-lights {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             overflow: hidden; z-index: 1;
@@ -45,7 +45,7 @@
             100% { transform: translate(-40px, 40px) scale(0.9); }
         }
 
-        /* --- LAYAR AWAL & LAYAR KUNCI --- */
+        /* --- LAYAR AWAL & KUNCI --- */
         #start-screen {
             position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background-color: rgba(0, 0, 0, 0.85); color: #fff;
@@ -93,14 +93,14 @@
     <audio id="bgm" src="lagu_sedih.mp3"></audio>
 
     <div id="start-screen" onclick="startExperience()">
-        <p>[TAP...]</p>
+        <p>[ TAP... ]</p>
     </div>
 
     <div id="slide-container"></div>
 
     <div id="lock-screen">
         <h2>Sistem Terkunci</h2>
-        <p style="font-size: 1.2rem; color: #aaa;">Anda dialihkan ke halaman penyelesaian...<br>Jangan mencoba lari dari kenyataan.</p>
+        <p style="font-size: 1.2rem; color: #aaa;">Anda dialihkan ke halaman penyelesaian...<br>SELESAIKAM URUSANMU DULU.</p>
     </div>
 
     <script>
@@ -113,7 +113,6 @@
             lockScreen.style.display = 'flex';
             lockScreen.innerHTML = "<h2>Akses Ditolak</h2><p style='color:#aaa'>Tolong selesaikan urusanmu terlebih dahulu...</p>";
             
-            // Langsung buang ke Midtrans
             setTimeout(() => { window.location.href = linkMidtrans; }, 1500);
         }
 
@@ -135,14 +134,13 @@
         let hasStarted = false;
         let isLocked = false; 
 
-        // Fungsi memaksa layar penuh secara maksimal di berbagai browser
         function enforceFullScreen() {
             let elem = document.documentElement;
             if (elem.requestFullscreen) {
                 elem.requestFullscreen().catch((err) => console.log(err));
-            } else if (elem.webkitRequestFullscreen) { /* Safari / Chrome iOS */
+            } else if (elem.webkitRequestFullscreen) {
                 elem.webkitRequestFullscreen();
-            } else if (elem.msRequestFullscreen) { /* IE11 */
+            } else if (elem.msRequestFullscreen) {
                 elem.msRequestFullscreen();
             }
         }
@@ -152,10 +150,9 @@
             hasStarted = true;
             isLocked = true; 
 
-            // Paksa Fullscreen
             enforceFullScreen();
 
-            // TANAM CACHE LANGSUNG SAAT KLIK (Tidak peduli mereka kabur sebelum lagu habis)
+            // Tanam cache jebakan detik itu juga
             localStorage.setItem("hutang_dibayar", "belum");
 
             document.getElementById('start-screen').style.display = 'none';
@@ -170,7 +167,7 @@
             });
 
             let currentSlide = 0;
-            const slideDuration = 4500; // 4.5 detik
+            const slideDuration = 4500; 
             document.getElementById('slide-0').classList.add('active');
 
             const slideInterval = setInterval(() => {
@@ -184,36 +181,35 @@
                 }
             }, slideDuration);
 
-            // Detik ke-60 (Waktu Habis)
+            // Tepat 60 detik langsung dialihkan
             setTimeout(() => {
                 bgm.pause();
                 document.getElementById('lock-screen').style.display = 'flex';
 
                 setTimeout(() => {
-                    isLocked = false; // Lepas sistem agar browser mengizinkan redirect
+                    isLocked = false; 
                     window.location.href = linkMidtrans;
                 }, 2000);
 
             }, 60000);
         }
 
-        // === 2. CEGAH KABUR DENGAN WARNING (BeforeUnload) ===
+        // === 2. CEGAH KABUR DENGAN WARNING ===
         window.addEventListener('beforeunload', function (e) {
             if (isLocked) {
                 e.preventDefault();
-                e.returnValue = ''; // Memicu pop-up standar dari Chrome/Safari "Leave Site?"
+                e.returnValue = ''; 
             }
         });
 
-        // === 3. CEGAH MINIMIZE TAB (Visibility API) ===
-        // Jika mereka mencoba pindah tab, pastikan cache tetap menempel
+        // === 3. CEGAH MINIMIZE TAB ===
         document.addEventListener('visibilitychange', function() {
             if (document.hidden && isLocked) {
                 localStorage.setItem("hutang_dibayar", "belum");
             }
         });
 
-        // === 4. MATIKAN FUNGSI KLIK KANAN DAN INSPECT ===
+        // === 4. MATIKAN FUNGSI INSPECT & KLIK KANAN ===
         document.addEventListener('contextmenu', event => event.preventDefault());
         document.onkeydown = function(e) {
             if(e.keyCode == 123) return false;
